@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>과외비 달력</title>
+<meta name="description" content="과외한 날을 체크하면 월별, 연간 과외비를 계산해 주는 달력">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#46273f;--soft:#7d5a73;--card:rgba(255,255,255,.78);--sun:#c62f55;--sat:#2f62b5;--fill:linear-gradient(145deg,#ff9fb4,#ffc08f)}
+*{box-sizing:border-box;min-width:0}
+html{min-height:100%;background:#ffd9cf}
+body{margin:0;min-height:100vh;color:var(--ink);background:radial-gradient(90% 60% at 100% 0,#ffe3a8 0,rgba(255,227,168,0) 70%),linear-gradient(165deg,#ffc9b0 0,#ffc3d6 38%,#dccdf6 70%,#bfe0fa 100%);font:16px/1.5 "IBM Plex Sans KR","Malgun Gothic",sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Jua","IBM Plex Sans KR","Malgun Gothic",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #7a3fb0;outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:1160px;margin:auto;padding:24px max(3vw,12px) 40px}
+.sum{padding:4px 10px}
+.sum p{margin:0;font-size:17px}
+#total{font-size:clamp(48px,14vw,68px);margin:2px 0 6px}
+.cal,.year{background:var(--card);border:1px solid rgba(255,255,255,.9);border-radius:28px;box-shadow:0 14px 40px rgba(190,90,130,.18)}
+.cal{padding:18px clamp(10px,2.5vw,26px) 16px}
+.bar{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.bar h1{font-size:clamp(23px,6.6vw,32px);margin-right:auto;padding-left:6px;white-space:nowrap}
+.bar button{min-width:44px;height:44px;border-radius:22px;padding:0 12px;background:#ffe6ec;flex:none}
+.bar svg{display:block;margin:auto}
+.week,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,.8vw,8px)}
+.week span{text-align:center;font-size:14px;color:var(--soft);padding:6px 0}
+.week .sun,.sun{color:var(--sun)}.week .sat,.sat{color:var(--sat)}
+.day{height:clamp(54px,12vw,76px);border-radius:16px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:transform .15s}
+.day:active{transform:scale(.94)}
+.day:disabled{cursor:default}
+.day b{font-weight:400;font-size:17px;line-height:1.3}
+.today{box-shadow:inset 0 0 0 2px #f0809c}.today b{font-weight:600}
+.day i{display:none;font:400 14px/1.2 "Jua","Malgun Gothic",sans-serif}
+.day[aria-pressed=true]{background:var(--fill);color:var(--ink);box-shadow:0 5px 14px rgba(255,130,140,.38)}
+.day.today[aria-pressed=true]{box-shadow:inset 0 0 0 2px #c62f55,0 5px 14px rgba(255,130,140,.38)}
+.day[aria-pressed=true] i{display:block}.day[aria-pressed=true] b{font-weight:600}
+@media(hover:hover){.day[aria-pressed=false]:enabled:hover{background:#ffeaf0}.bar button:hover{background:#ffd5df}}
+#msg{min-height:24px;margin:12px 6px 0;font-size:15px;color:var(--soft)}
+#msg.err{color:var(--sun);font-weight:600}
+.year{padding:20px clamp(12px,2.5vw,22px) 22px}
+.year h2{font-size:22px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0 4px 14px}
+#months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mon{min-height:78px;border-radius:16px;padding:8px 4px;text-align:center;font-size:14px;line-height:1.35;background:rgba(255,255,255,.6);color:var(--soft)}
+.mon span{display:block}.mon span:first-child{font-size:15px}
+.mon.has{background:linear-gradient(145deg,#ffd3dd,#ffe5cc);color:var(--ink)}
+.mon.has span:nth-child(2){font-weight:600;font-variant-numeric:tabular-nums}
+.mon[aria-current=true]{box-shadow:inset 0 0 0 2px #f0809c}
+@media(min-width:900px){
+main{grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);grid-template-rows:auto 1fr;gap:20px 28px;padding-top:40px}
+.cal{grid-column:1;grid-row:1/3;align-self:start}.sum,.year{grid-column:2}.year{align-self:start}}
+@media(prefers-reduced-motion:reduce){.day{transition:none}}
+</style></head><body>
+<main>
+<section class="sum" aria-live="polite"><p id="label"></p><div id="total" class="num">…</div><p id="calc"></p></section>
+<section class="cal">
+<div class="bar"><h1 id="title"></h1><button id="now">오늘</button><button id="prev" aria-label="이전 달"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3 5 9l6 6"/></svg></button><button id="next" aria-label="다음 달"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 3 6 6-6 6"/></svg></button></div>
+<div class="week"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
+<div class="days" id="days"></div>
+<p id="msg" role="status">기록을 불러오는 중이에요…</p>
+</section>
+<section class="year"><h2><span id="ylabel"></span><span id="ytotal">…</span></h2><div id="months"></div></section>
+</main>
+<script>{
+const FEE=60000; // 하루 과외비(원). 이미 체크한 날은 체크할 때의 금액을 유지합니다.
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0'),won=n=>n.toLocaleString('ko-KR')+'원';
+const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const HELP='과외한 날짜를 누르면 색이 칠해져요. 다시 누르면 취소돼요.';
+let t=new Date(),y=t.getFullYear(),m=t.getMonth(),db=null,unsub=null,ready=false,seen=false,subYear=0;
+let fees=new Map();
+
+// 기록을 이 브라우저(localStorage)에 저장하는 작은 저장소
+function localStore(){
+  const NAME='tutoring-lessons',subs=new Set();
+  const load=()=>{try{const o=JSON.parse(localStorage.getItem(NAME));return o&&typeof o==='object'?o:{}}catch{return{}}};
+  const save=o=>{localStorage.setItem(NAME,JSON.stringify(o));subs.forEach(f=>f())};
+  addEventListener('storage',e=>{if(e.key===NAME||e.key===null)subs.forEach(f=>f())}); // 다른 탭에서 바뀐 내용 반영
+  return{
+    watch(year,next){
+      const f=()=>next(Object.entries(load()).filter(([k])=>k.startsWith(year+'-')));
+      subs.add(f);f();return()=>subs.delete(f)},
+    set(k,fee){const o=load();o[k]=fee;save(o)},
+    remove(k){const o=load();delete o[k];save(o)}};
+}
+
+const say=(s,err)=>{$('msg').textContent=s;$('msg').className=err?'err':''};
+const feeOf=v=>Number.isFinite(v)?v:FEE;
+
+function build(){
+  const n=new Date(),today=key(n.getFullYear(),n.getMonth(),n.getDate());
+  const first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
+  $('title').textContent=`${y}년 ${m+1}월`;
+  $('days').replaceChildren(...Array.from({length:last},(_,i)=>{
+    const b=document.createElement('button'),w=(first+i)%7,k=key(y,m,i+1);
+    b.className='day'+(w===0?' sun':w===6?' sat':'')+(k===today?' today':'');
+    b.dataset.k=k;if(!i)b.style.gridColumnStart=first+1;
+    b.setAttribute('aria-label',`${m+1}월 ${i+1}일 과외`);
+    b.innerHTML=`<b>${i+1}</b><i aria-hidden="true">과외</i>`;
+    return b}));
+  paint();
+}
+function paint(){
+  for(const b of $('days').children){b.setAttribute('aria-pressed',fees.has(b.dataset.k));b.disabled=!ready}
+  const sum=Array(12).fill(0),cnt=Array(12).fill(0);
+  for(const[k,f]of fees){const i=+k.slice(5,7)-1;sum[i]+=f;cnt[i]++}
+  $('label').textContent=`${m+1}월 과외비`;
+  $('total').textContent=seen?won(sum[m]):'…';
+  const plain=sum[m]===cnt[m]*FEE;
+  $('calc').textContent=!seen?'':plain?`${cnt[m]}회 × ${won(FEE)}`:`${cnt[m]}회`;
+  $('ylabel').textContent=`${y}년 합계`;
+  $('ytotal').textContent=seen?won(sum.reduce((a,b)=>a+b,0)):'…';
+  [...$('months').children].forEach((r,i)=>{
+    r.setAttribute('aria-current',i===m);r.classList.toggle('has',cnt[i]>0);
+    r.children[1].textContent=!seen?'…':cnt[i]?won(sum[i]):'0원';
+    r.children[2].textContent=seen&&cnt[i]?`${cnt[i]}회`:''});
+}
+function subscribe(){
+  if(!db||subYear===y)return;
+  unsub?.();subYear=y;ready=seen=true;say(HELP);
+  unsub=db.watch(y,rows=>{fees=new Map(rows.map(([k,f])=>[k,feeOf(f)]));paint()});
+}
+function go(ny,nm){const d=new Date(ny,nm,1);y=d.getFullYear();m=d.getMonth();subscribe();build()}
+
+function toggle(k){
+  if(!ready)return;
+  const on=!fees.has(k),name=`${+k.slice(5,7)}월 ${+k.slice(8)}일`;
+  try{
+    on?db.set(k,FEE):db.remove(k);
+    say(on?`${name} 과외를 저장했어요.`:`${name} 체크를 취소했어요.`);
+  }catch(e){say(`${name} 변경을 저장하지 못했어요. 브라우저의 저장 공간 설정을 확인해 주세요.`,true)}
+}
+
+$('months').append(...Array.from({length:12},(_,i)=>{
+  const r=document.createElement('button');r.className='mon';
+  r.innerHTML=`<span>${i+1}월</span><span></span><span></span>`;
+  r.onclick=()=>go(y,i);return r}));
+$('days').onclick=e=>{const b=e.target.closest('.day');if(b)toggle(b.dataset.k)};
+$('prev').onclick=()=>go(y,m-1);$('next').onclick=()=>go(y,m+1);
+$('now').onclick=()=>{const n=new Date();go(n.getFullYear(),n.getMonth())};
+build();
+db=localStore();subscribe();
+}</script></body></html>
