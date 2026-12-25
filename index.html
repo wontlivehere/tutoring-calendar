@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>과외비 달력</title>
+<title>과외비 달력</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ffa3b5'/%3E%3Cpath d='m9 17 5 5 9-11' fill='none' stroke='%2340203a' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta name="description" content="과외한 날을 체크하면 월별, 연간 과외비를 계산해 주는 달력">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
@@ -45,7 +45,25 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:1160px;
 .mon.has{background:linear-gradient(145deg,rgba(255,159,180,.42),rgba(255,192,143,.34));color:var(--ink)}
 .mon.has span:nth-child(2){font-weight:600;font-variant-numeric:tabular-nums}
 .mon[aria-current=true]{box-shadow:inset 0 0 0 2px #f0809c}
+.guest{background:var(--card);border:1px solid rgba(255,225,235,.16);border-radius:28px;box-shadow:0 14px 40px rgba(20,8,36,.3);padding:20px clamp(14px,2.5vw,26px) 24px}
+.guest h2{font-size:22px;margin:0 0 14px}
+#gform{display:grid;gap:6px}
+#gform label,#gnote{margin:0;font-size:14px;color:var(--soft)}
+#gform input,#gform textarea{width:100%;font:inherit;color:inherit;background:rgba(255,225,240,.09);border:1px solid rgba(255,225,235,.28);border-radius:14px;padding:10px 14px}
+#gform textarea{resize:vertical;min-height:92px;display:block}
+#gform input:focus-visible,#gform textarea:focus-visible{outline:3px solid #ffd9a0;outline-offset:1px}
+#gform button{justify-self:end;min-height:44px;margin-top:6px;padding:0 22px;border-radius:22px;background:var(--fill);color:var(--deep);font-weight:600}
+#gform button:disabled{opacity:.5;cursor:default}
+#gmsg{min-height:24px;margin:10px 0;font-size:15px;color:var(--soft)}
+#gmsg.err{color:var(--sun);font-weight:600}
+#glist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#glist li{border-radius:16px;padding:12px 14px;background:rgba(255,225,240,.07)}
+#glist li div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}
+#glist b{font-weight:600;overflow-wrap:anywhere}
+#glist time{font-size:14px;color:var(--soft)}
+#glist p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(min-width:900px){
+.guest{grid-column:1/-1;grid-row:3}
 main{grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);grid-template-rows:auto 1fr;gap:20px 28px;padding-top:40px}
 .cal{grid-column:1;grid-row:1/3;align-self:start}.sum,.year{grid-column:2}.year{align-self:start}}
 @media(prefers-reduced-motion:reduce){.day{transition:none}}
@@ -59,6 +77,16 @@ main{grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);grid-template-rows
 <p id="msg" role="status">기록을 불러오는 중이에요…</p>
 </section>
 <section class="year"><h2><span id="ylabel"></span><span id="ytotal">…</span></h2><div id="months"></div></section>
+<section class="guest"><h2>방명록</h2>
+<form id="gform">
+<label for="gname">이름</label><input id="gname" name="name" maxlength="20" autocomplete="nickname" required>
+<label for="gcontent">내용</label><textarea id="gcontent" name="content" maxlength="500" rows="3" required aria-describedby="gnote"></textarea>
+<p id="gnote">모두에게 공개돼요. 연락처 같은 개인정보는 적지 마세요.</p>
+<button disabled>남기기</button>
+</form>
+<p id="gmsg" role="status">방명록이 안 보이면 README의 실행 방법대로 열어 주세요.</p>
+<ul id="glist"></ul>
+</section>
 </main>
 <script>{
 const FEE=60000; // 하루 과외비(원). 이미 체크한 날은 체크할 때의 금액을 유지합니다.
@@ -138,4 +166,5 @@ $('prev').onclick=()=>go(y,m-1);$('next').onclick=()=>go(y,m+1);
 $('now').onclick=()=>{const n=new Date();go(n.getFullYear(),n.getMonth())};
 build();
 db=localStore();subscribe();
-}</script></body></html>
+}</script>
+<script type="module" src="/guestbook.js"></script></body></html>

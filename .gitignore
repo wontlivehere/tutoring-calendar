@@ -1,4 +1,6 @@
 .env*
+.env.local
+!.env.example
 *.key
 *.pem
 id_rsa*
@@ -6,3 +8,4 @@ id_rsa*
 *.bak
 .vercel
 node_modules/
+dist/
